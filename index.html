@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BLUDEN | IT Service Automator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .sidebar-active { background: #4f46e5; color: white; box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.2); }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #818cf8; ring: 2px; ring-color: #e0e7ff; }
+        [onclick] { cursor: pointer; }
+        
+        .modal-enter { animation: modalIn 0.3s ease-out forwards; }
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+
+    <!-- Sidebar -->
+    <aside class="w-72 bg-slate-900 text-white hidden lg:flex flex-col p-8 sticky top-0 h-screen shrink-0">
+        <div class="flex items-center gap-4 mb-16">
+            <div class="bg-indigo-500 w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                <i data-lucide="file-text" class="text-white"></i>
+            </div>
+            <div>
+                <h1 class="font-black text-2xl tracking-tighter italic">BLUDEN</h1>
+                <p class="text-[10px] text-slate-400 tracking-[0.2em] font-bold -mt-1 uppercase">Automator Pro</p>
+            </div>
+        </div>
+        
+        <nav class="space-y-3 flex-1">
+            <div onclick="switchTab('dashboard')" id="tab-dashboard" class="sidebar-active flex items-center gap-4 px-5 py-4 rounded-2xl transition-all font-semibold cursor-pointer">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
+            </div>
+            <div onclick="switchTab('clients')" id="tab-clients" class="text-slate-400 hover:bg-slate-800/50 hover:text-slate-100 flex items-center gap-4 px-5 py-4 rounded-2xl transition-all font-semibold cursor-pointer">
+                <i data-lucide="users" class="w-5 h-5"></i> Clients
+            </div>
+        </nav>
+
+        <div class="mt-auto bg-slate-800/40 p-5 rounded-3xl border border-slate-700/50">
+            <div class="flex items-center gap-3 mb-3">
+                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Secure Cloud</span>
+            </div>
+            <p id="user-id-display" class="text-[10px] text-slate-500 leading-relaxed font-medium truncate">Auth...</p>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-6 md:p-12 overflow-y-auto">
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
+            <div>
+                <h1 id="page-title" class="text-3xl font-black text-slate-900 tracking-tight capitalize">Dashboard</h1>
+                <p class="text-slate-500 font-medium text-sm">Automated Billing & Revenue Tracking</p>
+            </div>
+            <div class="flex items-center gap-3 bg-white p-2 pr-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div id="user-avatar" class="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center font-bold text-indigo-600">
+                    --
+                </div>
+                <div>
+                    <p class="text-xs font-bold text-slate-800">Admin</p>
+                    <p id="sync-status" class="text-[10px] text-emerald-500 font-bold uppercase">Online</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dashboard View -->
+        <div id="view-dashboard" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Revenue (Incl. VAT)</h3>
+                        <div class="bg-emerald-100 p-2 rounded-xl text-emerald-600"><i data-lucide="trending-up" class="w-4 h-4"></i></div>
+                    </div>
+                    <p id="stat-revenue" class="text-3xl font-black text-slate-900">0 <span class="text-sm font-normal text-slate-400">SEK</span></p>
+                </div>
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Ledger Count</h3>
+                        <div class="bg-indigo-100 p-2 rounded-xl text-indigo-600"><i data-lucide="file-stack" class="w-4 h-4"></i></div>
+                    </div>
+                    <p id="stat-invoices" class="text-3xl font-black text-slate-900">0</p>
+                </div>
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Active Partners</h3>
+                        <div class="bg-slate-100 p-2 rounded-xl text-slate-600"><i data-lucide="users" class="w-4 h-4"></i></div>
+                    </div>
+                    <p id="stat-clients" class="text-3xl font-black text-slate-900">0</p>
+                </div>
+            </div>
+
+            <!-- Billing Control -->
+            <div class="bg-indigo-600 p-8 rounded-[2.5rem] shadow-2xl shadow-indigo-200 text-white">
+                <div class="flex items-center gap-4 mb-8">
+                    <div class="bg-white/20 w-12 h-12 rounded-2xl flex items-center justify-center">
+                        <i data-lucide="zap" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-xl">Quick Batch Generator</h3>
+                        <p class="text-indigo-100 text-xs">Run billing cycles for specific months across all clients</p>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 bg-indigo-700/50 p-6 rounded-3xl border border-indigo-500/30">
+                    <div class="flex flex-col gap-2">
+                        <label class="text-[10px] font-bold text-indigo-200 uppercase tracking-widest px-1">Selection</label>
+                        <select id="select-client-filter" class="bg-indigo-800 text-white border-none rounded-xl px-4 py-3 font-bold text-sm outline-none ring-1 ring-indigo-500 focus:ring-2 focus:ring-white">
+                            <option value="all">Full Portfolio (All Clients)</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <label class="text-[10px] font-bold text-indigo-200 uppercase tracking-widest px-1">Month</label>
+                        <select id="select-month" class="bg-indigo-800 text-white border-none rounded-xl px-4 py-3 font-bold text-sm outline-none ring-1 ring-indigo-500 focus:ring-2 focus:ring-white">
+                            <option value="0">January</option><option value="1">February</option><option value="2">March</option>
+                            <option value="3">April</option><option value="4">May</option><option value="5">June</option>
+                            <option value="6">July</option><option value="7">August</option><option value="8">September</option>
+                            <option value="9">October</option><option value="10">November</option><option value="11">December</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <label class="text-[10px] font-bold text-indigo-200 uppercase tracking-widest px-1">Year</label>
+                        <select id="select-year" class="bg-indigo-800 text-white border-none rounded-xl px-4 py-3 font-bold text-sm outline-none ring-1 ring-indigo-500 focus:ring-2 focus:ring-white"></select>
+                    </div>
+                    <div class="flex items-end">
+                        <button id="btn-run-batch" onclick="generateMonthlyInvoices()" class="w-full bg-white text-indigo-600 px-6 h-[46px] rounded-xl text-sm font-black flex items-center justify-center gap-2 transition-all hover:bg-indigo-50 active:scale-95">
+                            <i data-lucide="play-circle" class="w-5 h-5"></i> <span id="btn-text">Execute Batch</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Invoice Ledger -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="px-8 py-6 border-b border-slate-50 flex justify-between items-center">
+                    <h2 class="font-bold text-slate-800">Historical Ledger</h2>
+                    <div id="loading-spinner" class="hidden text-indigo-500 animate-spin"><i data-lucide="refresh-cw" class="w-4 h-4"></i></div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-50 text-slate-400 text-[10px] uppercase font-bold tracking-widest border-b border-slate-100">
+                            <tr>
+                                <th class="px-8 py-4">Status</th>
+                                <th class="px-8 py-4">Invoice #</th>
+                                <th class="px-8 py-4">Client</th>
+                                <th class="px-8 py-4">Total Amount</th>
+                                <th class="px-8 py-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="invoice-table-body" class="divide-y divide-slate-50"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Clients View -->
+        <div id="view-clients" class="hidden space-y-6">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+                <div>
+                    <h2 class="text-2xl font-black text-slate-900 tracking-tight">Partner Accounts</h2>
+                    <p class="text-slate-500 text-sm">Managed service contracts and recurring billing terms</p>
+                </div>
+                <button onclick="openClientModal()" class="bg-slate-900 text-white px-8 py-4 rounded-2xl flex items-center gap-2 hover:bg-slate-800 transition-all shadow-lg font-bold text-sm">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Register New Client
+                </button>
+            </div>
+            <div id="client-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </div>
+    </main>
+
+    <!-- Client Modal -->
+    <div id="client-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-[2rem] w-full max-w-xl p-10 shadow-2xl relative modal-enter">
+            <button onclick="closeClientModal()" class="absolute top-8 right-8 text-slate-300 hover:text-slate-600 transition-colors"><i data-lucide="x" class="w-6 h-6"></i></button>
+            <h2 class="text-2xl font-black mb-1 text-slate-900">Partner Configuration</h2>
+            <p class="text-slate-400 text-sm mb-8 font-medium">Define recurring billing parameters</p>
+            
+            <form id="client-form" class="space-y-5">
+                <input type="hidden" id="edit-client-id">
+                <div class="grid grid-cols-2 gap-5">
+                    <div class="col-span-2">
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Legal Company Name</label>
+                        <select id="c-name" required onchange="handleClientSelection(this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 font-semibold text-slate-800 appearance-none">
+                            <option value="">Select a company...</option>
+                            <option value="Avigna Consulting AB">Avigna Consulting AB</option>
+                            <option value="custom">-- Custom Entry --</option>
+                        </select>
+                        <input id="c-name-custom" placeholder="Type company name..." class="hidden mt-2 w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 font-semibold text-slate-800">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Designated Consultant</label>
+                        <input id="c-consultant" placeholder="Consultant Name" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 font-semibold text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Org Number</label>
+                        <input id="c-org" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 font-semibold text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Billing Email</label>
+                        <input id="c-email" required type="email" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 font-semibold text-slate-800">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Postal Address</label>
+                        <input id="c-address" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 font-semibold text-slate-800">
+                    </div>
+                    
+                    <div class="col-span-2 p-5 bg-slate-50 rounded-2xl border border-slate-100">
+                         <label class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">Service & Fee Structure</label>
+                         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                             <div class="col-span-1">
+                                <label class="text-[9px] text-slate-400 font-bold uppercase mb-1 block px-1">Service Plan</label>
+                                <select id="c-plan" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2.5 font-bold text-xs">
+                                    <option>IT Consulting</option><option>Managed IT Support</option>
+                                </select>
+                             </div>
+                             <div class="col-span-1">
+                                <label class="text-[9px] text-slate-400 font-bold uppercase mb-1 block px-1">Default Qty</label>
+                                <input id="c-qty" type="number" step="0.5" required placeholder="Hrs" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2.5 font-bold text-xs">
+                             </div>
+                             <div class="col-span-1">
+                                <label class="text-[9px] text-slate-400 font-bold uppercase mb-1 block px-1">Hourly Rate (SEK)</label>
+                                <input id="c-rate" type="number" required placeholder="Rate" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2.5 font-bold text-xs">
+                             </div>
+                         </div>
+                    </div>
+                </div>
+                <div class="flex gap-4 pt-4">
+                    <button type="button" onclick="closeClientModal()" class="flex-1 px-4 py-4 text-slate-400 font-bold hover:text-slate-600 transition-all">Cancel</button>
+                    <button type="submit" class="flex-2 px-12 py-4 bg-indigo-600 text-white rounded-xl font-black shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all">Persist Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, deleteDoc, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'bluden-v5';
+
+        let currentUser = null;
+        let clients = [];
+        let invoices = [];
+
+        const PRESETS = {
+            "Avigna Consulting AB": {
+                org: "556822-6053",
+                email: "info@avigna.se",
+                address: "Svetsarvägen 15, 171 41 Solna",
+                consultant: "Priyadharshini Suresh Kumar",
+                rate: 1000,
+                qty: 82
+            }
+        };
+
+        const formatDate = (d) => {
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        };
+
+        window.handleClientSelection = (val) => {
+            const customInput = document.getElementById('c-name-custom');
+            if (val === 'custom') {
+                customInput.classList.remove('hidden');
+                customInput.required = true;
+            } else {
+                customInput.classList.add('hidden');
+                customInput.required = false;
+                
+                if (PRESETS[val]) {
+                    const p = PRESETS[val];
+                    document.getElementById('c-org').value = p.org;
+                    document.getElementById('c-email').value = p.email;
+                    document.getElementById('c-address').value = p.address;
+                    document.getElementById('c-consultant').value = p.consultant;
+                    document.getElementById('c-rate').value = p.rate;
+                    document.getElementById('c-qty').value = p.qty;
+                }
+            }
+        };
+
+        window.switchTab = (tab) => {
+            document.getElementById('view-dashboard').classList.toggle('hidden', tab !== 'dashboard');
+            document.getElementById('view-clients').classList.toggle('hidden', tab !== 'clients');
+            document.getElementById('tab-dashboard').className = tab === 'dashboard' ? 'sidebar-active flex items-center gap-4 px-5 py-4 rounded-2xl transition-all font-semibold cursor-pointer' : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-100 flex items-center gap-4 px-5 py-4 rounded-2xl transition-all font-semibold cursor-pointer';
+            document.getElementById('tab-clients').className = tab === 'clients' ? 'sidebar-active flex items-center gap-4 px-5 py-4 rounded-2xl transition-all font-semibold cursor-pointer' : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-100 flex items-center gap-4 px-5 py-4 rounded-2xl transition-all font-semibold cursor-pointer';
+            document.getElementById('page-title').innerText = tab === 'dashboard' ? 'Dashboard' : 'Partner Accounts';
+            lucide.createIcons();
+        };
+
+        window.openClientModal = (id = null) => {
+            document.getElementById('client-modal').classList.replace('hidden', 'flex');
+            const customInput = document.getElementById('c-name-custom');
+            const nameSelect = document.getElementById('c-name');
+            customInput.classList.add('hidden');
+
+            if (id) {
+                const c = clients.find(cl => cl.id === id);
+                document.getElementById('edit-client-id').value = id;
+                if (Array.from(nameSelect.options).some(opt => opt.value === c.name)) {
+                    nameSelect.value = c.name;
+                } else {
+                    nameSelect.value = 'custom';
+                    customInput.value = c.name;
+                    customInput.classList.remove('hidden');
+                }
+                document.getElementById('c-consultant').value = c.consultantName || '';
+                document.getElementById('c-org').value = c.org;
+                document.getElementById('c-email').value = c.email;
+                document.getElementById('c-address').value = c.address;
+                document.getElementById('c-plan').value = c.plan;
+                document.getElementById('c-qty').value = c.defaultQty;
+                document.getElementById('c-rate').value = c.rate || 1000;
+            } else {
+                document.getElementById('client-form').reset();
+                document.getElementById('edit-client-id').value = '';
+                customInput.value = '';
+            }
+        };
+
+        window.closeClientModal = () => document.getElementById('client-modal').classList.replace('flex', 'hidden');
+
+        window.deleteClient = async (id) => { 
+            if (confirm("Permanently delete this client portfolio?")) {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'clients', id));
+                } catch (err) { console.error(err); }
+            }
+        };
+
+        window.deleteInvoice = async (id) => {
+            if (confirm("Delete this invoice record?")) {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'invoices', id));
+                } catch (err) { console.error(err); }
+            }
+        };
+
+        window.generateMonthlyInvoices = async () => {
+            const targetId = document.getElementById('select-client-filter').value;
+            const selMonth = parseInt(document.getElementById('select-month').value);
+            const selYear = parseInt(document.getElementById('select-year').value);
+            const firstDay = new Date(selYear, selMonth, 1);
+            const lastDay = new Date(selYear, selMonth + 1, 0); 
+            const monthLabel = firstDay.toLocaleString('default', { month: 'long' });
+            const periodString = `${formatDate(firstDay)} - ${formatDate(lastDay)}`;
+            const yearShort = selYear.toString().slice(-2);
+            const monthNumStr = String(selMonth + 1).padStart(2, '0');
+
+            const targets = targetId === 'all' ? clients : clients.filter(c => c.id === targetId);
+            if (targets.length === 0) return;
+
+            document.getElementById('loading-spinner').classList.remove('hidden');
+            for (const client of targets) {
+                const rate = client.rate || 1000;
+                const qty = client.defaultQty || 0;
+                const subtotal = qty * rate;
+                const vat = subtotal * 0.25;
+                // Logic updated to use INV-YYMM-RAND pattern
+                const invId = `INV-${yearShort}${monthNumStr}-${Math.floor(1000+Math.random()*8999)}`;
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'invoices', invId), {
+                    id: invId,
+                    client: client.name,
+                    amount: subtotal,
+                    vat: vat,
+                    total: subtotal + vat,
+                    date: formatDate(lastDay),
+                    period: periodString,
+                    consultantName: `${client.consultantName || 'Consultant'} (${monthLabel} ${selYear})`,
+                    status: 'Paid',
+                    rate: rate,
+                    qty: qty
+                });
+            }
+            document.getElementById('loading-spinner').classList.add('hidden');
+        };
+
+        window.printInvoice = (id) => {
+            const inv = invoices.find(i => i.id === id);
+            const client = clients.find(c => c.name === inv.client);
+            if (!inv || !client) return;
+
+            const printWindow = window.open('', '_blank');
+            const html = `
+                <!DOCTYPE html>
+                <html>
+                    <head>
+                        <title>Invoice ${inv.id}</title>
+                        <style>
+                            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+                            @page { size: A4; margin: 0; }
+                            * { box-sizing: border-box; -webkit-print-color-adjust: exact; }
+                            body { font-family: 'Inter', sans-serif; margin: 0; padding: 0; color: #1e293b; background: white; }
+                            .page { width: 210mm; height: 297mm; padding: 20mm 20mm; display: flex; flex-direction: column; position: relative; margin: 0 auto; overflow: hidden; }
+                            @media print { body, .page { width: 210mm; height: 297mm; margin: 0; padding: 15mm 20mm; } .footer { position: absolute; bottom: 15mm; left: 20mm; right: 20mm; width: calc(100% - 40mm); } }
+                            .header-bar { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; }
+                            .logo-text { font-size: 32px; font-weight: 800; color: #4f46e5; letter-spacing: -1.5px; }
+                            .logo-sub { font-size: 10px; color: #4f46e5; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; }
+                            .invoice-title-block { text-align: right; }
+                            .invoice-label { font-size: 44px; font-weight: 300; color: #cbd5e1; margin: 0; line-height: 1; }
+                            .invoice-num { font-size: 18px; font-weight: 700; color: #4f46e5; margin-top: 5px; }
+                            .addresses { display: grid; grid-template-columns: 1.2fr 1fr; gap: 60px; margin-bottom: 40px; }
+                            .address-label { font-size: 9px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+                            .address-content { font-size: 13px; line-height: 1.5; }
+                            .address-content strong { color: #0f172a; font-weight: 700; font-size: 15px; display: block; margin-bottom: 3px; }
+                            .meta-grid { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; display: grid; grid-template-columns: repeat(4, 1fr); padding: 20px; margin-bottom: 30px; }
+                            .meta-label { font-size: 9px; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 4px; }
+                            .meta-val { font-size: 13px; font-weight: 600; color: #1e293b; }
+                            table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+                            th { text-align: left; padding: 12px 15px; background: #0f172a; color: white; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+                            th:first-child { border-radius: 8px 0 0 8px; }
+                            th:last-child { border-radius: 0 8px 8px 0; text-align: right; }
+                            td { padding: 15px; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+                            td.amount { font-weight: 700; text-align: right; color: #000; }
+                            .item-desc { font-weight: 600; color: #0f172a; }
+                            .item-sub { font-size: 11px; color: #64748b; margin-top: 2px; }
+                            .totals-container { margin-left: auto; width: 280px; margin-bottom: 30px; }
+                            .total-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; color: #475569; }
+                            .grand-total { border-top: 2px solid #e2e8f0; margin-top: 10px; padding-top: 12px; font-size: 18px; font-weight: 800; color: #4f46e5; }
+                            .footer { margin-top: auto; border-top: 1px solid #f1f5f9; padding-top: 25px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; font-size: 10px; color: #64748b; line-height: 1.6; }
+                            .footer-col h4 { color: #0f172a; text-transform: uppercase; font-size: 9px; margin: 0 0 12px 0; letter-spacing: 1px; font-weight: 800; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="page">
+                            <div class="header-bar">
+                                <div class="logo-container">
+                                    <div class="logo-text">BLUDEN</div>
+                                    <div class="logo-sub">Information Technology</div>
+                                </div>
+                                <div class="invoice-title-block">
+                                    <h1 class="invoice-label">INVOICE</h1>
+                                    <div class="invoice-num">${inv.id}</div>
+                                </div>
+                            </div>
+
+                            <div class="addresses">
+                                <div>
+                                    <div class="address-label">Invoice To</div>
+                                    <div class="address-content">
+                                        <strong>${client.name}</strong>
+                                        ${client.address}<br>
+                                        Org. No: ${client.org}<br>
+                                        Email: ${client.email}
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="address-label">From Provider</div>
+                                    <div class="address-content">
+                                        <strong>Bluden AB</strong>
+                                        Loviselundsvägen 13<br>
+                                        165 59 Hässelby, Sweden<br>
+                                        Org. No: 559506-5730
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="meta-grid">
+                                <div class="meta-item"><div class="meta-label">Date of Issue</div><div class="meta-val">${inv.date}</div></div>
+                                <div class="meta-item"><div class="meta-label">Due Date</div><div class="meta-val">${formatDate(new Date(new Date(inv.date).getTime() + 30*24*60*60*1000))}</div></div>
+                                <div class="meta-item"><div class="meta-label">Reference</div><div class="meta-val">${client.consultantName || 'Standard'}</div></div>
+                                <div class="meta-item"><div class="meta-label">Billing Cycle</div><div class="meta-val">${inv.period.split(' - ')[0].slice(0, 7)}</div></div>
+                            </div>
+
+                            <table>
+                                <thead><tr><th style="width: 50px">Qty</th><th>Description</th><th style="width: 120px">Unit Price</th><th style="width: 120px; text-align: right">Total (SEK)</th></tr></thead>
+                                <tbody>
+                                    <tr>
+                                        <td>${inv.qty || client.defaultQty}</td>
+                                        <td>
+                                            <div class="item-desc">${inv.consultantName}</div>
+                                            <div class="item-sub">${client.plan} for period ${inv.period}</div>
+                                        </td>
+                                        <td>${(inv.rate || client.rate || 1000).toLocaleString()} SEK</td>
+                                        <td class="amount">${inv.amount.toLocaleString()}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <div class="totals-container">
+                                <div class="total-row"><span>Subtotal</span><span>${inv.amount.toLocaleString()} SEK</span></div>
+                                <div class="total-row"><span>VAT (25%)</span><span>${inv.vat.toLocaleString()} SEK</span></div>
+                                <div class="total-row grand-total"><span>Total Due</span><span>${inv.total.toLocaleString()} SEK</span></div>
+                            </div>
+
+                            <div class="footer">
+                                <div class="footer-col">
+                                    <h4>Banking Details</h4>
+                                    <strong>Bankgiro:</strong> 766-7231<br>
+                                    <strong>IBAN:</strong> SE67 6000 0000 0005 7450 3951<br>
+                                    <strong>BIC/Swift:</strong> HANDSESS<br>
+                                    <strong>Bank:</strong> Handelsbanken
+                                </div>
+                                <div class="footer-col">
+                                    <h4>Legal Information</h4>
+                                    <strong>VAT Reg:</strong> SE559506573001<br>
+                                    <strong>Registered Office:</strong> Stockholm<br>
+                                    Payment Terms: Net 30 Days
+                                </div>
+                                <div class="footer-col">
+                                    <h4>Contact Details</h4>
+                                    <strong>Mobile:</strong> +46 73 4020 156<br>
+                                    <strong>Email:</strong> bludenab@gmail.com<br>
+                                    <strong>Website:</strong> www.bluden.se
+                                </div>
+                            </div>
+                        </div>
+                    </body>
+                </html>
+            `;
+            printWindow.document.write(html);
+            printWindow.document.close();
+            setTimeout(() => { printWindow.print(); }, 800);
+        };
+
+        const initSelectors = () => {
+            const now = new Date();
+            const yearSelect = document.getElementById('select-year');
+            const monthSelect = document.getElementById('select-month');
+            for (let y = now.getFullYear() - 1; y <= now.getFullYear() + 1; y++) {
+                const opt = document.createElement('option');
+                opt.value = y; opt.innerText = y;
+                if (y === now.getFullYear()) opt.selected = true;
+                yearSelect.appendChild(opt);
+            }
+            monthSelect.value = now.getMonth();
+        };
+
+        const initAuth = async () => {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+        };
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('user-id-display').innerText = `ID: ${user.uid.slice(0, 8)}...`;
+                document.getElementById('user-avatar').innerText = user.uid.slice(0, 2).toUpperCase();
+                setupListeners();
+            }
+        });
+
+        const setupListeners = () => {
+            const clientsRef = collection(db, 'artifacts', appId, 'public', 'data', 'clients');
+            const invoicesRef = collection(db, 'artifacts', appId, 'public', 'data', 'invoices');
+            
+            onSnapshot(clientsRef, (snap) => {
+                clients = snap.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+                renderClients();
+                updateClientDropdown();
+                updateStats();
+            }, (err) => console.error(err));
+
+            onSnapshot(invoicesRef, (snap) => {
+                invoices = snap.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+                invoices.sort((a, b) => new Date(b.date) - new Date(a.date));
+                renderInvoices();
+                updateStats();
+            }, (err) => console.error(err));
+        };
+
+        const updateClientDropdown = () => {
+            const select = document.getElementById('select-client-filter');
+            const currentValue = select.value;
+            select.innerHTML = '<option value="all">Full Portfolio (All Clients)</option>';
+            clients.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id; opt.innerText = c.name;
+                select.appendChild(opt);
+            });
+            select.value = currentValue;
+        };
+
+        const renderInvoices = () => {
+            const container = document.getElementById('invoice-table-body');
+            container.innerHTML = invoices.map(inv => `
+                <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="px-8 py-5"><span class="text-[9px] font-black px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 uppercase">Paid</span></td>
+                    <td class="px-8 py-5 font-mono text-xs font-bold text-slate-500">${inv.id}</td>
+                    <td class="px-8 py-5">
+                        <div class="font-bold text-slate-900 text-sm">${inv.client}</div>
+                        <div class="text-[10px] text-slate-400 font-medium mt-1">${inv.period}</div>
+                    </td>
+                    <td class="px-8 py-5"><div class="font-black text-slate-900 text-sm">${inv.total.toLocaleString()} SEK</div></td>
+                    <td class="px-8 py-5 text-right flex justify-end gap-1">
+                        <button onclick="printInvoice('${inv.id}')" class="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"><i data-lucide="printer" class="w-5 h-5"></i></button>
+                        <button onclick="deleteInvoice('${inv.id}')" class="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        };
+
+        const renderClients = () => {
+            const grid = document.getElementById('client-grid');
+            grid.innerHTML = clients.map(c => `
+                <div class="bg-white p-8 rounded-[2rem] border border-slate-200 hover:shadow-xl transition-all group relative">
+                    <div class="flex justify-between items-start mb-6">
+                        <div class="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600"><i data-lucide="briefcase" class="w-6 h-6"></i></div>
+                        <div class="flex gap-1">
+                            <button onclick="openClientModal('${c.id}')" class="p-2 text-slate-300 hover:text-indigo-600 transition-colors"><i data-lucide="settings-2" class="w-4 h-4"></i></button>
+                            <button onclick="deleteClient('${c.id}')" class="p-2 text-slate-300 hover:text-red-500 transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                    <h3 class="font-black text-lg text-slate-900 leading-tight mb-1">${c.name}</h3>
+                    <p class="text-slate-400 text-xs font-bold uppercase tracking-widest mb-6">Org: ${c.org}</p>
+                    <div class="space-y-3">
+                        <div class="flex items-center gap-3 text-xs"><i data-lucide="user" class="w-3.5 h-3.5 text-slate-300"></i><span class="text-slate-600 font-semibold">${c.consultantName || 'No reference'}</span></div>
+                        <div class="flex items-center gap-3 text-xs"><i data-lucide="mail" class="w-3.5 h-3.5 text-slate-300"></i><span class="text-slate-600 font-semibold truncate">${c.email}</span></div>
+                    </div>
+                    <div class="mt-8 pt-6 border-t border-slate-50 grid grid-cols-2 gap-4">
+                        <div><p class="text-[9px] font-black text-slate-400 uppercase tracking-tighter">Plan Qty</p><p class="text-sm font-black text-slate-800">${c.defaultQty} Hrs</p></div>
+                        <div><p class="text-[9px] font-black text-slate-400 uppercase tracking-tighter">Rate</p><p class="text-sm font-black text-indigo-600">${(c.rate || 1000).toLocaleString()} SEK</p></div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        };
+
+        const updateStats = () => {
+            const totalRevenue = invoices.reduce((a, b) => a + (b.total || 0), 0);
+            document.getElementById('stat-revenue').innerHTML = `${totalRevenue.toLocaleString()} <span class="text-xs font-normal text-slate-400">SEK</span>`;
+            document.getElementById('stat-invoices').innerText = invoices.length;
+            document.getElementById('stat-clients').innerText = clients.length;
+        };
+
+        document.getElementById('client-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-client-id').value || `c_${Date.now()}`;
+            const selectedName = document.getElementById('c-name').value;
+            const finalName = selectedName === 'custom' ? document.getElementById('c-name-custom').value : selectedName;
+            if (!finalName) return;
+
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'clients', id), {
+                id, 
+                name: finalName, 
+                consultantName: document.getElementById('c-consultant').value,
+                org: document.getElementById('c-org').value, 
+                email: document.getElementById('c-email').value,
+                address: document.getElementById('c-address').value, 
+                plan: document.getElementById('c-plan').value,
+                defaultQty: parseFloat(document.getElementById('c-qty').value),
+                rate: parseInt(document.getElementById('c-rate').value)
+            });
+            closeClientModal();
+        };
+
+        initSelectors();
+        initAuth();
+        lucide.createIcons();
+    </script>
+</body>
+</html>
